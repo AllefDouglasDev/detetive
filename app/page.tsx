@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 
-type ItemState = "none" | "have" | "eliminated";
+type ItemState = "none" | "eliminated" | "maybe" | "confirmed";
 
 interface GameState {
   suspects: Record<string, ItemState>;
@@ -14,40 +14,51 @@ interface SectionsState {
   suspects: boolean;
   locations: boolean;
   weapons: boolean;
+  characters: boolean;
 }
 
 const SUSPECTS = [
-  "Mrs. Peacock",
-  "Miss Scarlet",
-  "Mrs. White",
-  "Reverendo Green",
-  "Professor Plum",
-  "Coronel Mostarda",
-];
+  "🦚 Sra. Peacock",
+  "💃 Srta. Scarlet",
+  "👩‍🍳 Mrs. White",
+  "🧑‍🌾 Reverendo Green",
+  "🎓 Professor Plum",
+  "🎖️ Coronel Mostarda",
+].sort((a, b) => a.slice(2).localeCompare(b.slice(2)));
 
 const LOCATIONS = [
-  "Sala de Estar",
-  "Sala de Jantar",
-  "Cozinha",
-  "Salão de Musica",
-  "Jardim de Inverno",
-  "Sala de Jogos",
-  "Biblioteca",
-  "Escritório",
-  "Entrada",
-];
+  "📚 Biblioteca",
+  "🍳 Cozinha",
+  "🚪 Entrada",
+  "✍️ Escritório",
+  "🌿 Jardim de Inverno",
+  "🍽️ Sala de Jantar",
+  "🛋️ Sala de Estar",
+  "🎲 Sala de Jogos",
+  "🎹 Salão de Música",
+].sort((a, b) => a.slice(2).localeCompare(b.slice(2)));
 
 const WEAPONS = [
-  "Castiçal",
-  "Faca",
-  "Cano de Chumbo",
-  "Revólver",
-  "Corda",
-  "Chave Inglesa",
-];
+  "🔧 Chave Inglesa",
+  "🕯️ Castiçal",
+  "🔫 Revólver",
+  "🔪 Faca",
+  "🪢 Corda",
+  "🪈 Cano de Chumbo",
+].sort((a, b) => a.slice(2).localeCompare(b.slice(2)));
 
 const STORAGE_KEY = "clue-state";
 const SECTIONS_KEY = "clue-sections";
+
+// Mapeamento das imagens dos personagens
+const CHARACTER_IMAGES: Record<string, string> = {
+  "🎓 Professor Plum": "/plum.jpg",
+  "🧑‍🌾 Reverendo Green": "/green.jpg",
+  "🎖️ Coronel Mostarda": "/mustarda.jpg",
+  "💃 Srta. Scarlet": "/scarlet.jpg",
+  "👩‍🍳 Sra. White": "/white.jpg",
+  "🦚 Mrs. Peacock": "/peacock.jpg",
+};
 
 function createInitialState(): GameState {
   const createItems = (items: string[]): Record<string, ItemState> =>
@@ -63,34 +74,18 @@ function createInitialState(): GameState {
 function cycleState(current: ItemState): ItemState {
   const cycle: Record<ItemState, ItemState> = {
     none: "eliminated",
-    eliminated: "have",
-    have: "none",
+    eliminated: "maybe",
+    maybe: "confirmed",
+    confirmed: "none",
   };
   return cycle[current];
 }
 
 function StateIcon({ state }: { state: ItemState }) {
-  if (state === "have") {
-    return (
-      <svg
-        className="w-5 h-5 text-green-300"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={3}
-          d="M5 13l4 4L19 7"
-        />
-      </svg>
-    );
-  }
   if (state === "eliminated") {
     return (
       <svg
-        className="w-5 h-5 text-red-300"
+        className="w-5 h-5 text-red-400"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -100,6 +95,40 @@ function StateIcon({ state }: { state: ItemState }) {
           strokeLinejoin="round"
           strokeWidth={3}
           d="M6 18L18 6M6 6l12 12"
+        />
+      </svg>
+    );
+  }
+  if (state === "maybe") {
+    return (
+      <svg
+        className="w-5 h-5 text-yellow-400"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={3}
+          d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01"
+        />
+      </svg>
+    );
+  }
+  if (state === "confirmed") {
+    return (
+      <svg
+        className="w-5 h-5 text-green-400"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={3}
+          d="M5 13l4 4L19 7"
         />
       </svg>
     );
@@ -117,10 +146,12 @@ function ItemRow({
   onClick: () => void;
 }) {
   const bgClass =
-    state === "have"
-      ? "bg-[var(--state-have)]"
-      : state === "eliminated"
-      ? "bg-[var(--state-eliminated)]"
+    state === "eliminated"
+      ? "bg-red-900/50"
+      : state === "maybe"
+      ? "bg-yellow-700/40"
+      : state === "confirmed"
+      ? "bg-green-800/50"
       : "bg-[var(--clue-light)]/30";
 
   const textClass = state === "eliminated" ? "line-through opacity-60" : "";
@@ -131,7 +162,7 @@ function ItemRow({
       className={`w-full flex items-center justify-between px-4 py-3 rounded-lg ${bgClass}
         transition-all duration-200 active:scale-[0.98] touch-manipulation`}
     >
-      <span className={`text-2xl ${textClass}`}>{name}</span>
+      <span className={`text-2xl font-[family-name:var(--font-inter)] ${textClass}`}>{name}</span>
       <StateIcon state={state} />
     </button>
   );
@@ -201,12 +232,82 @@ function Section({
   );
 }
 
+function CharacterCard({ suspect }: { suspect: string }) {
+  const imageSrc = CHARACTER_IMAGES[suspect];
+  if (!imageSrc) return null;
+
+  return (
+    <div className="flex flex-col items-center">
+      <div className="w-24 h-32 rounded-lg overflow-hidden border-2 border-[var(--clue-gold)]/50">
+        <img
+          src={imageSrc}
+          alt={suspect}
+          className="w-full h-full object-cover object-top"
+        />
+      </div>
+      <span className="mt-2 text-lg font-[family-name:var(--font-inter)] text-center">
+        {suspect}
+      </span>
+    </div>
+  );
+}
+
+function CharactersSection({
+  isOpen,
+  onToggle,
+}: {
+  isOpen: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="rounded-xl overflow-hidden bg-[var(--clue-darker)]/50 border border-[var(--clue-light)]/30">
+      <button
+        onClick={onToggle}
+        className="w-full flex items-center justify-between px-4 py-3 bg-[var(--clue-light)]/20
+          active:bg-[var(--clue-light)]/30 transition-colors touch-manipulation"
+      >
+        <div className="flex items-center gap-3">
+          <span className="text-2xl">🎭</span>
+          <span className="text-3xl font-bold tracking-wide">Personagens</span>
+        </div>
+        <svg
+          className={`w-6 h-6 transition-transform duration-200 ${
+            isOpen ? "rotate-180" : ""
+          }`}
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M19 9l-7 7-7-7"
+          />
+        </svg>
+      </button>
+      <div
+        className={`transition-all duration-300 ease-in-out ${
+          isOpen ? "max-h-[1000px] opacity-100" : "max-h-0 opacity-0"
+        } overflow-hidden`}
+      >
+        <div className="p-4 grid grid-cols-3 gap-4">
+          {SUSPECTS.map((suspect) => (
+            <CharacterCard key={suspect} suspect={suspect} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   const [gameState, setGameState] = useState<GameState>(createInitialState);
   const [sections, setSections] = useState<SectionsState>({
     suspects: true,
     locations: true,
     weapons: true,
+    characters: false,
   });
   const [isLoaded, setIsLoaded] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -268,7 +369,7 @@ export default function Home() {
 
   const handleReset = useCallback(() => {
     setGameState(createInitialState());
-    setSections({ suspects: true, locations: true, weapons: true });
+    setSections({ suspects: true, locations: true, weapons: true, characters: false });
     setShowResetConfirm(false);
   }, []);
 
@@ -319,6 +420,11 @@ export default function Home() {
           onToggle={() => handleSectionToggle("weapons")}
           onItemClick={(item) => handleItemClick("weapons", item)}
         />
+
+        <CharactersSection
+          isOpen={sections.characters}
+          onToggle={() => handleSectionToggle("characters")}
+        />
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-[var(--clue-darker)] via-[var(--clue-darker)] to-transparent pt-8">
@@ -351,14 +457,18 @@ export default function Home() {
         )}
       </div>
 
-      <div className="fixed bottom-20 right-4 text-lg opacity-60">
+      <div className="fixed bottom-20 right-4 text-sm opacity-60">
         <div className="flex items-center gap-2 mb-1">
-          <div className="w-3 h-3 rounded bg-[var(--state-have)]" />
-          <span>Tenho</span>
+          <div className="w-3 h-3 rounded bg-red-900" />
+          <span>Eliminado</span>
+        </div>
+        <div className="flex items-center gap-2 mb-1">
+          <div className="w-3 h-3 rounded bg-yellow-700" />
+          <span>Talvez</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded bg-[var(--state-eliminated)]" />
-          <span>Eliminado</span>
+          <div className="w-3 h-3 rounded bg-green-800" />
+          <span>Confirmado</span>
         </div>
       </div>
     </main>
