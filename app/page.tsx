@@ -62,9 +62,9 @@ function createInitialState(): GameState {
 
 function cycleState(current: ItemState): ItemState {
   const cycle: Record<ItemState, ItemState> = {
-    none: "have",
-    have: "eliminated",
-    eliminated: "none",
+    none: "eliminated",
+    eliminated: "have",
+    have: "none",
   };
   return cycle[current];
 }
