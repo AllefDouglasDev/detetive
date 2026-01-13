@@ -56,8 +56,8 @@ const CHARACTER_IMAGES: Record<string, string> = {
   "🧑‍🌾 Reverendo Green": "/green.jpg",
   "🎖️ Coronel Mostarda": "/mustarda.jpg",
   "💃 Srta. Scarlet": "/scarlet.jpg",
-  "👩‍🍳 Sra. White": "/white.jpg",
-  "🦚 Mrs. Peacock": "/peacock.jpg",
+  "👩‍🍳 Mrs. White": "/white.jpg",
+  "🦚 Sra. Peacock": "/peacock.jpg",
 };
 
 function createInitialState(): GameState {
@@ -318,7 +318,15 @@ export default function Home() {
 
     if (savedState) {
       try {
-        setGameState(JSON.parse(savedState));
+        const parsed = JSON.parse(savedState);
+        // Verifica se os dados salvos correspondem aos nomes atuais
+        const isValid = SUSPECTS.every((key) => key in (parsed.suspects || {}));
+
+        if (isValid) {
+          setGameState(parsed);
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+        }
       } catch {
         localStorage.removeItem(STORAGE_KEY);
       }
